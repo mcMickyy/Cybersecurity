@@ -862,7 +862,7 @@ window.addEventListener('hashchange',()=>clearTutor());
 function tutor(id){
  const lesson=byId.get(id), config=window.cyberclassAssistant;
  clearTutor();
- view.innerHTML=heading('ИИ-помощник',lesson?'Тема занятия · '+lesson.title:'Задавай вопросы по кибербезопасности. Помощник доступен в пределах общего дневного бюджета.');
+ view.innerHTML=heading('ИИ-помощник',lesson?'Тема занятия · '+lesson.title:'Задавай вопросы по кибербезопасности. Помощник доступен в пределах общего бюджета в 50 ₽.');
  if(!config?.endpoint||!config.sitekey){
   view.innerHTML+='<div class="panel reading"><p>ИИ-помощник пока не подключён.</p>'+link('catalog','Открыть лекции','secondary')+'</div>';
   return;
@@ -889,7 +889,7 @@ function tutor(id){
    const response=await fetch(config.endpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,challenge:token,topic:lesson?.title||''}),signal:AbortSignal.timeout(30000)});
    const data=await response.json();
    if(response.ok&&typeof data.answer==='string'){out.textContent=data.answer;return}
-   out.textContent=({budget:'Общий дневной бюджет исчерпан. Попробуй после полуночи по Москве.',challenge:'Повтори проверку браузера.',provider:'Провайдер не вернул ответ. Запрос мог быть принят провайдером.'})[data.error]||'Помощник временно недоступен.';
+   out.textContent=({budget:'Общий бюджет помощника исчерпан.',challenge:'Повтори проверку браузера.',provider:'Провайдер не вернул ответ. Запрос мог быть принят провайдером.'})[data.error]||'Помощник временно недоступен.';
   }catch{out.textContent='Не удалось получить ответ. Проверь соединение и настройки браузера.'}
   finally{busy=false;token='';if(form.isConnected&&widget!==undefined)window.turnstile.reset(widget)}
  };

@@ -1,2 +1,1 @@
-// Public settings only. Deployment instructions are in assistant/README.md.
-window.cyberclassAssistant = Object.freeze({ endpoint: '', sitekey: '' });
+window.cyberclassAssistant = Object.freeze({ endpoint: 'https://cyberclass-assistant.onrender.com/chat', providerBudget: true });

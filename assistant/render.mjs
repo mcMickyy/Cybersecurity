@@ -44,7 +44,10 @@ http.createServer(async (req, res) => {
     const check = await provider('/aitunnel/key');
     if (!check.ok) return reply(503, { error: 'unavailable' });
     const { budget } = await check.json();
-    if (!budget || !Number.isFinite(budget.initial) || budget.initial > 50 || budget.reset_interval != null || budget.reset_at != null) return reply(503, { error: 'configuration' });
+    if (!budget) return reply(503, { error: 'budget_missing' });
+    if (!Number.isFinite(budget.initial) || budget.initial > 50) return reply(503, { error: 'budget_amount' });
+    const noReset = [null, undefined, '', 'none'].includes(budget.reset_interval);
+    if (!noReset || budget.reset_at) return reply(503, { error: 'budget_resets' });
     if (!Number.isFinite(budget.remaining) || budget.remaining < 1) return reply(429, { error: 'budget' });
     const result = await provider('/chat/completions', { model, max_tokens: 300, stream: false, messages: [
       { role: 'system', content: policy }, { role: 'user', content: 'Тема урока: ' + topic + '\nВопрос: ' + question.trim() }

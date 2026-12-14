@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="328" height="340" viewBox="0 0 328 340" fill="none" stroke="#d2d2cf" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<path id="shine" d="M0-6Q.5-.5 5 0Q.5.5 0 6Q-.5.5-5 0Q-.5-.5 0-6Z"/>
+<path id="star" d="m0-11 3 7 8 1-6 5 1 8-6-4-7 4 2-8-6-5 8-1Z"/>
+<path id="wave" d="M-9 1q4-6 9 0t9 0"/>
+<circle id="dot" r="2"/>
+<path id="bolt" d="m1-14-10 15h8l-1 13L9-2H1Z"/>
+<path id="heart" d="M0-4C-7-15-21-3 0 10 21-3 7-15 0-4Z"/>
+<path id="plane" d="M-17-1 17-13 9 14-2 6-7 11-8 3Z M-8 3 10-8-2 6"/>
+</defs>
+<g transform="translate(38 42) rotate(-17)">
+<path d="M-14 3a14 14 0 1 1 23 8M14-3a14 14 0 0 1-23 14M-13-5C-42 2-6 11 19 4Q31 0 13-5"/>
+<circle cx="-4" cy="-7" r="2"/><path d="M5-5h1"/>
+</g>
+<use href="#shine" x="76" y="12"/><use href="#heart" transform="translate(96 58) rotate(21)"/>
+<use href="#wave" transform="translate(146 20) rotate(-36)"/>
+<use href="#plane" transform="translate(195 52) rotate(9)"/>
+<use href="#dot" x="224" y="13"/><use href="#star" transform="translate(265 27) rotate(16)"/>
+<use href="#shine" x="312" y="49"/><use href="#bolt" transform="translate(12 101) rotate(12)"/>
+<g transform="translate(70 119) rotate(15)">
+<rect x="-15" y="-10" width="30" height="21" rx="4"/><circle r="6"/><path d="m-9-10 2-4H3l3 4m3 5h1"/>
+</g>
+<use href="#dot" x="68" y="80"/><use href="#star" transform="translate(128 99) rotate(-25)"/>
+<use href="#shine" x="146" y="58"/><use href="#wave" transform="translate(183 118) rotate(30)"/>
+<g transform="translate(257 91) rotate(-14)"><rect x="-10" y="-3" width="20" height="16" rx="3"/><path d="M-6-3v-6a6 6 0 0 1 12 0v6M0 4v3"/><circle cy="3" r="1"/></g>
+<use href="#dot" x="211" y="87"/><use href="#heart" transform="translate(307 125) rotate(-18)"/>
+<use href="#wave" transform="translate(27 163) rotate(-32)"/>
+<use href="#shine" x="110" y="145"/>
+<g transform="translate(145 178) rotate(-14)"><path d="M-14 5Q-10-10 4-14L15-15Q16 3-4 12Z M-10-3l-9-1 6-6 8 1M4 8l-1 8 7-7V2M-14 10q-4 1-5 6 6-1 8-4"/><circle cx="6" cy="-5" r="3.5"/></g>
+<use href="#bolt" transform="translate(214 157) rotate(-24)"/><use href="#shine" x="273" y="160"/>
+<use href="#dot" x="8" y="204"/><use href="#plane" transform="translate(71 200) rotate(-14)"/>
+<use href="#heart" transform="translate(114 235) rotate(15)"/><use href="#dot" x="184" y="196"/>
+<g transform="translate(244 216) rotate(15)"><path d="M-14-6q1-6 9-4Q0-8 5-10q8-2 9 4l3 14q-1 9-11-2H-6q-10 11-11 2Z M-11-2h6m-3-3v6M7-1h.5M11-4h.5"/></g>
+<use href="#star" transform="translate(306 196) rotate(26)"/><use href="#shine" x="36" y="233"/>
+<g transform="translate(34 284) rotate(14)"><path d="M-10-12h20q6 0 6 6V5q0 6-6 6H-3l-8 6v-6q-6 0-6-6V-6q0-6 7-6Z M-7 0h.5M0 0h.5M7 0h.5"/></g>
+<use href="#wave" transform="translate(77 267) rotate(25)"/><use href="#dot" x="116" y="291"/>
+<use href="#bolt" transform="translate(169 267) rotate(6)"/>
+<use href="#shine" x="201" y="233"/><use href="#wave" transform="translate(231 284) rotate(-30)"/>
+<g transform="translate(292 269) rotate(-20)"><circle r="14"/><path d="M-5-5v3M5-5v3M-6 4Q0 11 6 4"/></g>
+<use href="#star" transform="translate(79 322) rotate(-12)"/><use href="#shine" x="17" y="324"/>
+<use href="#shine" x="154" y="316"/><use href="#dot" x="205" y="320"/>
+<use href="#heart" transform="translate(264 321) rotate(-24)"/><use href="#wave" transform="translate(318 313) rotate(37)"/>
+</svg>

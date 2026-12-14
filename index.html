@@ -770,7 +770,7 @@ function gamePage() {
   const cards = schoolGames.map(game => button('schoolgame', game.title + (S().won.includes(game.id) ? ' ✓' : ''), 'data-game="'+game.id+'"', 'coursecard', 'game'));
   const quick = ['Почтовый патруль','Секрет или нет?'].map((name,i) => button('game',name+(S().won.includes(i)?' ✓':''),'data-i="'+i+'"','coursecard',i?'key':'game'));
   view.innerHTML = heading('Мини-игры','Выбери ситуацию, прими решение и сравни его с разбором.')+
-    '<h2>Безопасный интернет</h2><div class="coursegrid">'+cards.join('')+'</div> <h2>Быстрые раунды</h2><div class="coursegrid">'+quick.join('')+'</div>';
+    '<h2>Безопасный интернет</h2><div class="coursegrid"><a class="coursecard" href="practice/chat-trainer.html"><span class="tileicon">'+ic('game')+'</span><span><strong>Тренажёр переписки</strong><small>Три ситуации с выбором действий и разбором последствий.</small></span></a>'+cards.join('')+'</div> <h2>Быстрые раунды</h2><div class="coursegrid">'+quick.join('')+'</div>';
 }
 acts.schoolgame = button => {
   const game = schoolGames.find(item => item.id === button.dataset.game);

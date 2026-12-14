@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр переписки · Киберкласс</title>
+<style>
+:root{color-scheme:light;--ink:#20241f;--muted:#535a50;--paper:#fcfcf9;--base:#eeefe8;--line:#d2d6ca;--green:#234c36;--mint:#e1eddf;--warm:#fff0dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--ink);font:17px/1.55 system-ui,-apple-system,sans-serif}
+a{color:var(--green)}button{font:inherit;cursor:pointer;color:inherit}button:focus-visible,a:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid #255bb2;outline-offset:4px}
+.wrap{margin:auto;width:min(1050px,calc(100% - 36px))}
+header{border-bottom:1px solid var(--line);padding:16px 0}header a{font-size:.9rem;font-weight:650}
+main{padding:clamp(26px,5vw,62px) 0 50px}
+h1{font:600 clamp(35px,6vw,64px)/1.06 Georgia,serif;letter-spacing:-.035em;margin:0}
+.intro{color:var(--muted);max-width:62ch;margin:14px 0 28px}
+.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:22px;align-items:start}
+nav{display:grid;gap:8px}nav a{padding:11px 14px;border:1px solid var(--line);background:var(--paper);border-radius:10px;text-decoration:none;color:var(--ink);font-weight:620}nav a[aria-current]{background:var(--green);color:white;border-color:var(--green)}
+.panel{border:1px solid var(--line);border-radius:17px;background:var(--paper)}
+.panel-head{padding:17px clamp(16px,3.5vw,32px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}
+.panel-head h2{margin:0;font-size:1rem}.panel-head span{color:var(--muted);font-size:.85rem;text-align:right}
+.content{padding:22px clamp(16px,3.5vw,32px)}
+.context{color:var(--muted);margin:0 0 16px;font-size:.92rem}
+.thread{display:grid;justify-items:start;gap:10px;margin-bottom:23px}.bubble{max-width:92%;background:#ebeee7;border-radius:3px 14px 14px 14px;padding:11px 15px;margin:0;overflow-wrap:anywhere}.bubble b{display:block;font-size:.8rem;color:var(--green);margin-bottom:3px}.mine{justify-self:end;border-radius:14px 3px 14px 14px;background:var(--mint)}.notice{background:#f3f0e5}
+h3{font-size:1.09rem;margin:0 0 12px}
+.choices{display:grid;gap:8px}.choice,.secondary{border:1px solid var(--line);background:white;border-radius:10px;padding:11px 14px;text-align:left}.choice:hover,.secondary:hover{border-color:var(--green);background:#eff6ee}
+.feedback{border:1px solid #becfba;background:var(--mint);padding:14px 16px;border-radius:10px;margin-bottom:17px}.feedback.risk{border-color:#ddc7a8;background:var(--warm)}.feedback p{margin:0}.feedback strong{display:block;margin-bottom:4px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.primary{background:var(--green);border:1px solid var(--green);color:white;border-radius:10px;padding:10px 14px;font-weight:650}
+@media(max-width:700px){.layout{grid-template-columns:1fr;gap:12px}nav{grid-template-columns:repeat(3,minmax(0,1fr))}nav a{padding:8px;font-size:.83rem}.intro{margin-bottom:20px}.bubble{max-width:100%}}
+</style>
+<script defer src="chat-trainer.js"></script>
+</head>
+<body>
+<header><div class="wrap"><a href="../#games">← Мини-игры Киберкласса</a></div></header>
+<main class="wrap">
+<h1>Тренажёр переписки</h1>
+<p class="intro">Выбери, как поступить, и посмотри, к чему это приведёт. Все сообщения вымышлены.</p>
+<div class="layout">
+<nav aria-label="Выбрать ситуацию" id="scenarios"></nav>
+<section class="panel" aria-labelledby="scene-title">
+<div class="panel-head"><h2 id="scene-title"></h2><span id="step"></span></div>
+<div class="content" id="content"><noscript>Включи JavaScript, чтобы пройти тренажёр.</noscript></div>
+</section>
+</div>
+</main>
+</body>
+</html>

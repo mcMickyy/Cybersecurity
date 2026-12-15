@@ -13,9 +13,9 @@ const help = ['Показать переписку взрослому', 'help', 
 const report = ['Сохранить чат и пожаловаться', 'report', 'flag'];
 const scenarios = [
   { id: 'code', name: 'Макс', preview: 'Привет! Ты тут?', scenes: {
-    first: turn(['Привет!', 'Ты тут? Выручишь меня на минутку?'],
+    first: turn(['Привет!', 'Ты тут? Выручишь с конкурсом? Тебе сейчас придёт код от игры. Перешли его сюда, пожалуйста.', codeNotice],
       ['Привет! Что случилось?', 'contest'],
-      ['Ты про игру?', 'game'],
+      ['Ты про игру?', 'game'], pass,
       ['Я занят. Это срочно?', 'hurry']),
     contest: turn(['Да я рисунок на конкурс отправил', 'До победы одного голоса не хватает. Проголосуешь?'],
       ['Конечно! Куда зайти?', 'vote'], ['А где сам рисунок?', 'show'], call),
@@ -62,8 +62,8 @@ const scenarios = [
       'Попроси взрослого помочь сменить пароль и завершить чужие сеансы. Если доступ потерян, обратитесь в поддержку игры.')
   }},
   { id: 'prize', name: 'Игровой клуб', preview: 'Привет! Твой ник попал в список…', scenes: {
-    first: turn(['Привет!', 'Твой ник попал в список победителей! Уже видел?'],
-      ['Привет, а что я выиграл?', 'gift'], ['Я нигде не участвовал.', 'random'], ignore),
+    first: turn(['Привет!', 'Твой ник попал в список победителей! Вот ссылка, чтобы забрать приз.', ['Сообщение со ссылкой', 'Получить костюм']],
+      ['Открыть ссылку для получения приза', 'form', 'link'], ['Привет, а что я выиграл?', 'gift'], ['Я нигде не участвовал.', 'random'], ignore),
     gift: turn(['Редкий костюм для персонажа. Какой хочешь?', 'Есть чёрный и серебряный'],
       ['Давай чёрный!', 'black'], ['А кто проводил розыгрыш?', 'random'], checkGame),
     black: turn(['Чёрный за тобой. Забирай, пока бронь не сгорела!', ['Сообщение со ссылкой', 'Получить костюм · осталось 02:00']],
@@ -101,8 +101,8 @@ const scenarios = [
       'Чтобы узнать, есть ли приз, открой игру самостоятельно и проверь уведомления.')
   }},
   { id: 'pressure', name: 'Артём', preview: 'Привет, мы вчера играли вместе', scenes: {
-    first: turn(['Привет, мы вчера играли вместе', 'Хочешь в команду на школьный турнир?'],
-      ['Привет! А что за турнир?', 'team'], ['Я тебя не помню. Какой у тебя ник?', 'nick'], ignore),
+    first: turn(['Привет, мы вчера играли вместе', 'Хочешь в команду на школьный турнир? Могу записать по фото пропуска.'],
+      ['Привет! А что за турнир?', 'team'], ['Я тебя не помню. Какой у тебя ник?', 'nick'], ignore, ['Отправить фото пропуска', 'photo', 'photo']),
     team: turn(['В субботу играем против другой школы', 'Нужен ещё один игрок. Записывать?'],
       ['Что нужно для записи?', 'id'], ['Спрошу у учителя.', 'secret'], help),
     nick: turn(['Я был с другого аккаунта. Ты здорово играл!', 'Давай к нам, последнее место осталось'],
@@ -174,13 +174,25 @@ function icon(name) {
 function portrait(id) {
   return '<svg viewBox="0 0 64 64" aria-hidden="true">'+art[id]+'</svg>';
 }
-const log = $('log'), dock = $('dock'), options = $('options'), overlay = $('overlay');
+const log = $('log'), options = $('options'), overlay = $('overlay');
 const motionOff = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
 const now = () => new Date().toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'});
 function tick(){ $('clock').textContent = now(); }
 tick();
 setInterval(tick, 15000);
-const completed = new Set();
+let profile = 0;
+try {
+  const saved = JSON.parse(localStorage.getItem('school-class-v1'));
+  if(Number.isInteger(saved?.current)) profile=saved.current;
+} catch {}
+const completionKey = 'kiber-chat-complete-'+profile;
+function readCompleted(){
+  try {
+    const saved=JSON.parse(localStorage.getItem(completionKey));
+    return new Set(scenarios.map(s=>s.id).filter(id=>Array.isArray(saved)&&saved.includes(id)));
+  } catch {return new Set()}
+}
+let completed=readCompleted();
 let story, generation=0, focusBefore, activeResult, follow=true;
 const wait = ms => new Promise(resolve => setTimeout(resolve, motionOff() ? 0 : ms));
 function scrollDown(smooth = true) {
@@ -189,9 +201,6 @@ function scrollDown(smooth = true) {
 log.addEventListener('wheel', ev => { if(ev.deltaY < 0) follow=false; },{passive:true});
 log.addEventListener('touchstart', () => {follow=false;},{passive:true});
 log.addEventListener('scroll', () => {if(log.scrollHeight-log.scrollTop-log.clientHeight < 3) follow=true;});
-new ResizeObserver(() => {
-  dock.style.height = options.offsetHeight+'px';
-}).observe(options);
 new ResizeObserver(() => { if(follow) scrollDown(false); }).observe(log);
 
 function append(item) {
@@ -213,7 +222,6 @@ function presence(typing=false){
 }
 function showButtons(...items) {
   options.replaceChildren(...items);
-  dock.style.height=options.offsetHeight+'px';
 }
 function button(text, fn, cls='wide'){
   const b=make('button',cls,text);
@@ -230,27 +238,85 @@ const activity = {
   photo:'Фото отправлено', support:'Разговор со взрослым', after:'Отправитель заблокирован',
   teacher:'Звонок учителю'
 };
+const riskByDestination = {
+  sent:'Код из уведомления подтверждает вход в твой аккаунт. Получив его, собеседник сможет попробовать войти от твоего имени.',
+  form:'Ссылка пришла из неожиданного сообщения о призе. Проверь розыгрыш в самой игре.',
+  entered:'Страница из переписки получит введённый пароль. Проверь объявление через приложение игры.',
+  taken:'Уведомление относится к входу с другого устройства. Подтверждение даст этому устройству доступ.',
+  photo:'На пропуске видны личные данные. Уточнить участие в турнире можно у учителя.',
+  lost:'Чужой сеанс в игре останется активным после закрытия чата. Восстанови контроль в настройках игры.',
+  return:'Просьба вернуть аккаунт не завершает чужой сеанс. Открой настройки игры или официальное восстановление.'
+};
+let mistakes = 0;
 function choices(list, token) {
-  const allActions = list.every(a=>a[2]);
-  const label = make('p','label',allActions?'Что делать дальше?':list.some(a=>a[2])?'Как поступишь?':'Что ответишь?');
-  const buttons=list.map(([text,next,action],i)=>{
-    const b=button(text,()=>{
-      if(token!==generation || !b.isConnected) return;
-      const keyboard = b.matches(':focus-visible');
+  let selected = -1;
+  let locked = false;
+  const composer = make('div','composer');
+  const draft = button('Выбрать ответ', openReplies, 'draft');
+  const send = button('', submit, 'send-reply');
+  const draftLabel=make('small','draft-caption','Твой ответ');
+  const draftText=make('span','','Выбрать ответ…');
+  draft.replaceChildren(draftLabel,draftText);
+  draft.setAttribute('aria-haspopup','dialog');
+  send.append(icon('send'));send.setAttribute('aria-label','Отправить');send.title='Отправить';send.disabled=true;
+  composer.append(draft,send);
+  const hint=make('p','composer-hint','Выбери реплику и нажми стрелку, чтобы отправить.');
+  showButtons(composer,hint);
+  function openReplies(){
+    if(locked || token!==generation)return;
+    const buttons=list.map(([text,next,action],i)=>{
+      const b=button('',()=>{
+        selected=i;
+        draftText.textContent=text;
+        draftLabel.textContent=action?'Выбранное действие':'Твой ответ';
+        send.disabled=false;
+        send.setAttribute('aria-label',action?'Выполнить действие':'Отправить');
+        send.title=send.getAttribute('aria-label');
+        hint.textContent='Коснись текста, чтобы изменить выбор.';
+        hideSheet();
+        send.focus({preventScroll:true});
+      },'reply-pick');
+      b.setAttribute('aria-pressed',String(i===selected));
+      b.append(icon(action||'reply'),make('span','',text));
+      return b;
+    });
+    sheet('Выбери ответ',...buttons);
+  }
+  function submit(){
+    if(locked || token!==generation || selected<0)return;
+    locked=true;
+    const [text,next,action]=list[selected];
+    const reason=riskByDestination[next];
+    follow=true;
+    const sent=action?make('p','event',activity[next]||text):bubble(text,true);
+    if(action)append(sent);
+    if(!reason){
       showButtons();
-      follow=true;
-      let sent;
-      if(action) append(make('p','event',activity[next] || text));
-      else sent=bubble(text,true);
-      if(keyboard) log.focus({preventScroll:true});
-      play(next, sent);
-    },action?'option action':'option');
-    b.style.setProperty('--n',i);
-    b.append(icon(action||'reply'));
-    return b;
-  });
-  showButtons(label,...buttons);
+      play(next,sent);
+      return;
+    }
+    mistakes++;
+    sent.classList.add('bad-reply');
+    const card=make('div','answer-error');
+    card.setAttribute('role','alert');
+    card.append(make('strong','','Неверно'),make('p','',reason));
+    const retry=button('Ответить иначе',()=>{
+      if(token!==generation)return;
+      sent.remove();choices(list,token);
+      options.querySelector('.draft').focus({preventScroll:true});
+    },'retry-reply');
+    const consequence=button('Посмотреть последствие',()=>{
+      if(token!==generation)return;
+      showButtons();
+      play(next,sent);
+    },'try-branch');
+    showButtons(card,retry,consequence);
+    retry.focus({preventScroll:true});
+    scrollDown(false);
+  }
 }
+
+
 async function play(id,sent) {
   const token=++generation;
   const scene=story.scenes[id];
@@ -282,7 +348,8 @@ async function play(id,sent) {
     if(token!==generation) return;
   }
   if(scene.choices) return choices(scene.choices,token);
-  completed.add(story.id);
+  completed=new Set([...completed,...readCompleted(),story.id]);
+  try {localStorage.setItem(completionKey,JSON.stringify([...completed]))} catch {}
   activeResult=scene.result;
   $('presence').textContent='переписка завершена';
   showButtons(button('Посмотреть разбор',summary,'wide primary'));
@@ -311,7 +378,7 @@ function summary() {
   const [title,why,tip]=activeResult;
   const pending=scenarios.find(item=>!completed.has(item.id));
   const next=pending?button('Следующая переписка',()=>go(pending),'wide primary'):button('Все переписки пройдены · К играм',()=>location.assign('../#games'),'wide primary');
-  sheet(title,make('p','',why),make('p','',tip),next,button('Попробовать ещё раз',start));
+  sheet(title,make('p','',why),make('p','',tip),make('p','','Ошибок в этой переписке: '+mistakes),next,button('Попробовать ещё раз',start));
 }
 function inbox(){
   const rows=scenarios.map(item=>{
@@ -333,6 +400,7 @@ function start() {
   hideSheet();
   story=scenarios.find(item=>item.id===location.hash.slice(1))||scenarios[0];
   activeResult=null;
+  mistakes=0;
   follow=true;
   $('name').textContent=story.name;
   $('avatar').innerHTML=portrait(story.id);

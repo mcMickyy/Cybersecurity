@@ -20,7 +20,8 @@ main,aside,dialog{filter:none}.panel,.row,.secondary,.coursecard,.toolcard,.comm
 }
 
 .quickcards{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
-</style></head>
+</style><link rel="stylesheet" href="practice/games.css">
+</head>
 <body><aside id="rail"><a class="brand" href="#home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iOCIgZmlsbD0iIzIwMjEyMCIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJtNiAxNSAxNC03IDE0IDctMTQgN3ogTTYgMjBsMTQgNyAxNC03IE02IDI1bDE0IDcgMTQtNyIvPjwvZz48L3N2Zz4K" width="35" height="35" alt="">Киберкласс</a><nav id="nav" aria-label="Меню академии"></nav><button id="motion" class="sidefoot"></button></aside><main><header><button class="mobile" id="menu" aria-expanded="false" aria-label="Меню">☰</button><span>Академия <b>/</b> <strong id="crumb">Обзор</strong></span><button id="find">Поиск по академии <kbd>/</kbd></button></header><section id="view" tabindex="-1"><h1>Учебный центр</h1><p>Загружаем каталог…</p></section></main><dialog id="dlg" aria-labelledby="modal-title"><button class="close" aria-label="Закрыть">×</button><div id="modal"></div></dialog><div id="toast" role="status"></div><div id="printout"></div>
 <script>const topics=[
 ['Что такое кибербезопасность','Представь, что в школьном облаке лежит ваш общий проект. Защитить его — значит сохранить работу, решить, кто её увидит, и обеспечить доступ к сроку сдачи. Кибербезопасность помогает защищать людей, устройства и информацию.','Сначала определи, что ценно. Затем подумай, что может случиться, насколько это вероятно и как уменьшить ущерб. Для проекта пригодятся копия и ограниченный доступ к редактированию.','Как подготовиться к случайному удалению проекта?','Сделать отдельную резервную копию','Сменить обои','Открыть ссылку всем','Какой вопрос первым поможет защитить школьный проект?','Что мы хотим сохранить?','Какого цвета папка?','Сколько в классе парт?'],
@@ -740,7 +741,7 @@ function drawTree(scroll=false){
 acts.root=()=>{mapState.open=!mapState.open;drawTree()};acts.family=b=>{let i=+b.dataset.i;mapState.family=mapState.family===i?null:i;mapState.area=null;drawTree(mapState.family!==null)};acts.area=b=>{let i=+b.dataset.i;mapState.area=mapState.area===i?null:i;drawTree(mapState.area!==null)};
 function routePage(){const s=S(),items=lessons.filter(l=>!done(l.id)).sort((a,b)=>Number(s.weakAreas.includes(b.area))-Number(s.weakAreas.includes(a.area)));view.innerHTML=heading('Мой маршрут',s.diagnosed?'Первыми идут темы из направлений, вызвавших затруднения.':'Ответь на десять вопросов, чтобы получить личный порядок изучения тем.')+`<div class="panel"><b>Пройдено ${s.completed.length} из ${lessons.length}</b>${progressBar(s.completed.length,lessons.length)}${button('diagnose',s.diagnosed?'Повторить диагностику':'Пройти диагностику','','action','route')}</div>`+section('Ближайшие лекции')+items.slice(0,12).map(l=>row(l)).join('')+link('catalog','Весь каталог','secondary')}
 function question(l){return {key:l.id,q:l.check[0],answers:l.check.slice(1,-1),why:l.check.at(-1),area:l.area}}
-function getQ(key){if(schoolQuestions.has(key))return schoolQuestions.get(key);if(byId.has(key))return question(byId.get(key));if(key.startsWith('old:')){let [i,n]=key.slice(4).split('-').map(Number),t=topics[i],j=n?7:3;if(t)return {key,q:t[j],answers:t.slice(j+1,j+4),why:t[n?1:2]}}}
+function getQ(key){if(workshopReview.has(key))return workshopReview.get(key);if(schoolQuestions.has(key))return schoolQuestions.get(key);if(byId.has(key))return question(byId.get(key));if(key.startsWith('old:')){let [i,n]=key.slice(4).split('-').map(Number),t=topics[i],j=n?7:3;if(t)return {key,q:t[j],answers:t.slice(j+1,j+4),why:t[n?1:2]}}}
 function runQuiz(label,qs,finish,back){let idx=0,miss=[],locked=false;
  function draw(){locked=false;const q=qs[idx],order=q.answers.map((v,i)=>i);for(let j=order.length-1;j>0;j--){let n=Math.floor(Math.random()*(j+1));[order[j],order[n]]=[order[n],order[j]]}
  modal(label,`<p>Вопрос ${idx+1} из ${qs.length}</p>${progressBar(idx+1,qs.length)}<h3>${E(q.q)}</h3>${order.map(j=>button('pick',q.answers[j],`data-j="${j}"`,'choice')).join('')}<div id="feedback" role="status"></div>`);
@@ -766,22 +767,10 @@ for (const game of schoolGames) {
   });
 }
 
-function gamePage() {
-  const cards = schoolGames.map(game => button('schoolgame', game.title + (S().won.includes(game.id) ? ' ✓' : ''), 'data-game="'+game.id+'"', 'coursecard', 'game'));
-  const quick = ['Почтовый патруль','Секрет или нет?'].map((name,i) => button('game',name+(S().won.includes(i)?' ✓':''),'data-i="'+i+'"','coursecard',i?'key':'game'));
-  view.innerHTML = heading('Мини-игры','Выбери ситуацию, прими решение и сравни его с разбором.')+
-    '<h2>Безопасный интернет</h2><div class="coursegrid"><a class="coursecard" href="practice/chat-trainer.html"><span class="tileicon">'+ic('game')+'</span><span><strong>Тренажёр переписки</strong><small>Три ситуации с выбором действий и разбором последствий.</small></span></a>'+cards.join('')+'</div> <h2>Быстрые раунды</h2><div class="coursegrid">'+quick.join('')+'</div>';
-}
-acts.schoolgame = button => {
-  const game = schoolGames.find(item => item.id === button.dataset.game);
-  const questions = game.questions.map((_,i) => schoolQuestions.get('school:'+game.id+'-'+i));
-  runQuiz(game.title, questions, missed => {
-    if (!missed.length && !S().won.includes(game.id)) S().won.push(game.id);
-    return missed.length ? 'Вопросы для тренировки сохранены в разделе «Мои ошибки».' : 'Все задания игры пройдены верно.';
-  }, 'games');
-};
-acts.game=b=>{let i=+b.dataset.i;runQuiz(i?'Секрет или нет?':'Почтовый патруль',games[i].map(([q,a,b,why])=>({q,answers:[a,b],why})),miss=>{if(!miss.length&&!S().won.includes(i))S().won.push(i);return miss.length?'Попробуй ещё раз.':'Все три раунда пройдены.'},'games')};
-</script><script>const cmdData={
+</script>
+<script src="practice/game-rounds.js"></script>
+<script src="practice/games.js"></script>
+<script>const cmdData={
  Linux:[
  ['pwd','Текущий путь','pwd','Показывает абсолютный путь рабочей папки. Сравни результат до и после перехода в другой каталог.'],
  ['ls','Содержимое папки','ls -la','Длинный формат включает тип, права, владельца и размер. Параметр a добавляет имена, начинающиеся с точки.'],

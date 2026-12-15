@@ -147,7 +147,8 @@ header{position:relative;width:100%;display:flex;justify-content:flex-end;height
 .phone{width:calc(100% - 14px);height:max(315px,calc(100dvh - 34px))}main{min-height:0}
 }
 </style>
-<script defer src="chat-trainer.js?v=phone1"></script>
+<link rel="stylesheet" href="chat-mobile.css">
+<script defer src="chat-trainer.js?v=reply2"></script>
 </head>
 <body>
 <header>
@@ -171,7 +172,7 @@ header{position:relative;width:100%;display:flex;justify-content:flex-end;height
 <div class="paper"></div>
 <div id="log" role="log" tabindex="0" aria-label="История переписки" aria-live="polite"><noscript>Для тренажёра нужен JavaScript.</noscript></div>
 </div>
-<div id="dock" style="height:0"><div id="options" role="group" aria-label="Варианты ответа"></div></div>
+<div id="dock"><div id="options" role="group" aria-label="Варианты ответа"></div></div>
 <div class="home" aria-hidden="true"></div>
 <div id="overlay" hidden>
 <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">

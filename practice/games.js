@@ -60,6 +60,8 @@ function displayOrder(count, seed) {
   return indexes;
 }
 
+const chatIds = ['code', 'prize', 'pressure', 'parcel', 'stream', 'market', 'photos', 'modfile', 'map', 'jobs', 'meeting', 'voice', 'poll', 'location', 'rumour'];
+
 function gamePage(id) {
   const deck=gameDecks.get(id);
   if(deck) return openGame(deck);
@@ -71,14 +73,14 @@ function gamePage(id) {
     return '<a class="game-tile" href="#games/'+d.id+'"><span class="game-symbol">'+ic(d.icon)+'</span><span class="game-tile-copy"><strong>'+E(d.title)+'</strong><span>'+E(d.description)+'</span><small>'+d.rounds.length+' '+roundWord(d.rounds.length)+(status?' · '+status:'')+'</small></span><span class="game-arrow" aria-hidden="true">'+ic('openGameArrow')+'</span></a>';
   };
   view.innerHTML = heading('Мини-игры')+
-    '<div class="game-hub"><a class="chat-feature" href="practice/chat-trainer.html"><div><span class="feature-label">'+(chatCount?'Пройдено переписок: '+chatCount+' из 3':'Три переписки')+'</span><h2>Тренажёр переписки</h2><p>Друг просит код, клуб обещает приз, а незнакомец зовёт в команду. Как ответишь?</p><strong class="feature-cta">Открыть чаты <span class="game-arrow" aria-hidden="true">'+ic('openGameArrow')+'</span></strong></div><div class="chat-sample" aria-hidden="true"><span>Привет! Ты тут?</span><span>Да, что случилось?</span><span>Выручишь меня на минутку?</span></div></a>'+
+    '<div class="game-hub"><a class="chat-feature" href="practice/chat-trainer.html"><div><span class="feature-label">'+(chatCount?'Пройдено переписок: '+chatCount+' из '+chatIds.length:chatIds.length+' переписок')+'</span><h2>Тренажёр переписки</h2><p>Курьер просит доплату, сестра присылает голосовое, покупатель торопит с оплатой. Выбери чат и реши, как ответить.</p><strong class="feature-cta">Открыть чаты <span class="game-arrow" aria-hidden="true">'+ic('openGameArrow')+'</span></strong></div><div class="chat-sample" aria-hidden="true"><span>Привет! Ты тут?</span><span>Да, что случилось?</span><span>Выручишь меня на минутку?</span></div></a>'+
     '<h2>Тематические игры</h2><div class="game-tiles">'+[...gameDecks.values()].slice(0,-2).map(tile).join('')+'</div>'+
     '<h2>Быстрые раунды</h2><div class="game-tiles">'+[...gameDecks.values()].slice(-2).map(tile).join('')+'</div></div>';
 }
 function readChatProgress(profile) {
   try {
     const values=JSON.parse(localStorage.getItem('kiber-chat-complete-'+profile));
-    return ['code','prize','pressure'].filter(id=>Array.isArray(values)&&values.includes(id));
+    return chatIds.filter(id=>Array.isArray(values)&&values.includes(id));
   } catch {return []}
 }
 function roundWord(number) {

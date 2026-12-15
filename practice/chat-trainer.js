@@ -138,6 +138,8 @@ const scenarios = [
   }}
 ];
 
+scenarios.push(...additionalStories.map(buildChatStory));
+
 const art = {
   code:'<path fill="#d9d9d6" d="M0 0h64v64H0z"/><path d="M11 45 13 13Q14 8 26 20Q32 18 38 20Q52 7 52 15L54 43Q55 58 32 58Q10 58 11 45Z"/><path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" d="M23 33v5m18-5v5M28 43q4 5 8 0"/><path fill="none" stroke="#414141" stroke-width="3" d="M8 37C7 0 57 0 56 37"/><rect x="4" y="32" width="9" height="16" rx="4" fill="#555"/><rect x="51" y="32" width="9" height="16" rx="4" fill="#555"/>',
   prize:'<circle cx="32" cy="32" r="32"/><g stroke="white" fill="none" stroke-width="3"><path d="M21 17h22v11a11 11 0 0 1-22 0zM20 21h-6q0 11 9 11m21-11h6q0 11-9 11M32 40v7m-9 1h18"/></g>',
@@ -172,7 +174,10 @@ function icon(name) {
   return box.firstChild;
 }
 function portrait(id) {
-  return '<svg viewBox="0 0 64 64" aria-hidden="true">'+art[id]+'</svg>';
+  const item=scenarios.find(s=>s.id===id);
+  const initials=item.name.split(' ').slice(0,2).map(word=>word[0]).join('').toUpperCase();
+  const monogram='<rect width="64" height="64" rx="32" fill="#40413e"/><text x="32" y="40" text-anchor="middle" fill="white" font-size="24" font-family="sans-serif">'+initials+'</text>';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true">'+(art[id]||monogram)+'</svg>';
 }
 const log = $('log'), options = $('options'), overlay = $('overlay');
 const motionOff = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
@@ -286,7 +291,7 @@ function choices(list, token) {
     if(locked || token!==generation || selected<0)return;
     locked=true;
     const [text,next,action]=list[selected];
-    const reason=riskByDestination[next];
+    const reason=story.risks?.[next] || riskByDestination[next];
     follow=true;
     const sent=action?make('p','event',activity[next]||text):bubble(text,true);
     if(action)append(sent);
@@ -386,15 +391,15 @@ function inbox(){
     const face=make('span','face');
     face.innerHTML=portrait(item.id);
     const desc=make('span');
-    desc.append(make('strong','',item.name),make('small','',item===story?'Текущая переписка':completed.has(item.id)?'Пройдено':item.preview));
+    desc.append(make('strong','',item.name),make('small','',item.preview+(completed.has(item.id)?' · Пройдено':'')));
     row.append(face,desc,icon(completed.has(item.id)?'check':'next'));
     return row;
   });
-  sheet('Переписки',...rows,make('p','', 'Все чаты учебные. При смене переписки разговор начнётся заново.'));
+  sheet('Переписки · '+completed.size+' из '+scenarios.length,...rows,make('p','', 'Все чаты учебные. При смене переписки разговор начнётся заново.'));
 }
 function go(item){
   hideSheet();
-  if(item!==story) location.hash=item.id;
+  if(location.hash.slice(1)!==item.id) location.hash=item.id;
 }
 function start() {
   hideSheet();
@@ -422,5 +427,9 @@ document.addEventListener('keydown',ev=>{
     else if(!ev.shiftKey && document.activeElement===last){ ev.preventDefault(); first.focus(); }
   }
 });
-window.addEventListener('hashchange',start);
-start();
+function routeChat(){
+  start();
+  if(!location.hash || location.hash==='#inbox') inbox();
+}
+window.addEventListener('hashchange',routeChat);
+routeChat();

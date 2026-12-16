@@ -10,6 +10,9 @@ const instructions = [
   ['sort file | uniq -c', 'Отсортировать строки и посчитать повторы.'],
   ['sha256sum copies/*.txt', 'Вычислить SHA-256 всех текстовых файлов в папке copies.'],
   ['echo мой вывод >> notes.txt', 'Дописать строку в блокнот. cat ~/notes.txt выведет заметки.'],
+  ['tree','Показать все пути в текущей папке и вложенных папках.'],
+  ['cut -d " " -f 3 file','Выбрать третье поле. Разделитель в этом примере — пробел.'],
+  ['diff a.txt b.txt','Сравнить два файла по номерам строк.'],
   ['history', 'История текущего сеанса. Стрелки вверх и вниз выбирают команду.'],
   ['clear', 'Очистить окно терминала.']
 ];
@@ -60,7 +63,8 @@ async function run(session,line) {
   const stages=line.split('|').map(s=>s.trim());
   let rows=null;
   for(const stage of stages) {
-    const [cmd,...args]=stage.split(/\s+/);
+    const [cmd,...args]=stage.match(/"[^"]*"|'[^']*'|[^\s]+/g)||[];
+    if(!cmd)throw Error('После | нужна команда.');
     const files=session.data();
     const dir=session.dir;
     const read=()=>{
@@ -80,6 +84,29 @@ async function run(session,line) {
         if(!entries(files,path).length) throw Error('Папка не найдена.');
         session.dir=path;
         rows=[];
+        break;
+      }
+      case 'tree':{
+        const prefix=dir?dir+'/':'';
+        rows=Object.keys(files).filter(name=>name.startsWith(prefix)).map(name=>name.slice(prefix.length)).sort();
+        break;
+      }
+      case 'diff':{
+        const paths=expand(files,dir,args);
+        if(paths.length!==2)throw Error('Укажи два файла, например diff a.txt b.txt.');
+        const [left,right]=paths.map(path=>files[path].split('\n'));
+        rows=[];
+        for(let i=0;i<Math.max(left.length,right.length);i++){
+          if(left[i]!==right[i])rows.push('Строка '+(i+1)+'\n< '+(left[i]??'∅')+'\n> '+(right[i]??'∅'));
+        }
+        if(!rows.length)rows=['Файлы совпадают'];
+        break;
+      }
+      case 'cut':{
+        const sep=args[0]==='-d'?args.splice(0,2)[1]?.replace(/^["']|["']$/g,''):'\t';
+        const field=args[0]==='-f'?Number(args.splice(0,2)[1]):0;
+        if(!sep||sep.length!==1||!Number.isInteger(field)||field<1)throw Error('Пример: cut -d " " -f 3 file');
+        rows=read().map(line=>line.includes(sep)?line.split(sep)[field-1]||'':line);
         break;
       }
       case 'cat':rows=read();break;
@@ -150,6 +177,20 @@ export function mountTerminal(host, session) {
     label.textContent='analyst@os:~'+(session.dir?'/'+session.dir:'')+' $';
     host.scrollTop=host.scrollHeight;
   }
+  const bar=document.createElement('div');
+  bar.className='console-tools';
+  for(const command of ['ls','tree','cat ','grep ','history','help']){
+    const shortcut=document.createElement('button');
+    shortcut.type='button';
+    shortcut.textContent=command;
+    shortcut.onclick=()=>{
+      input.value=command;
+      input.focus();
+      input.scrollIntoView({block:'nearest'});
+    };
+    bar.append(shortcut);
+  }
+  shell.prepend(bar);
   const history=session.history;
   let index=history.length;
   shell.addEventListener('click',()=>{if(!window.getSelection().toString())input.focus()});

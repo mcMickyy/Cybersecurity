@@ -1,5 +1,6 @@
-import {rooms} from './rooms.js';
-import {mountTerminal,instructions} from './shell.js';
+import {rooms} from './rooms.js?v=2';
+import {eventsView} from './events.js';
+import {mountTerminal,instructions} from './shell.js?v=2';
 
 const $=selector=>document.querySelector(selector);
 const icon=name=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -7,6 +8,7 @@ const apps={
   rooms:['Комнаты','layers'],
   files:['Файлы','folder-closed'],
   terminal:['Терминал','terminal'],
+  events:['События','history'],
   notes:['Блокнот','notebook-pen'],
   help:['Справка','circle-help']
 };
@@ -17,11 +19,13 @@ const windows=new Map();
 const sessions=new Map();
 const difficulty=['Базовая','Средняя','Высокая'];
 let filter='all';
+let query='';
+let levelFilter='';
 let focusId='';
 let active;
 const home={id:'home',title:'Свободный режим',tasks:[],files:{
   'readme.txt':'Добро пожаловать в КиберОС. Здесь можно освоиться без заданий и оценок.\n\nОткрой терминал и введи ls. Чтобы найти отключение в журнале, выполни grep offline logs/status.log.\n\nЗаметки свободного режима хранятся отдельно. Для начала расследования открой «Комнаты».',
-  'system/info.txt':'КиберОС 1.0\nПользователь analyst\nУчебная среда в браузере\nФайлы учебных задач доступны только для чтения. Твои записи хранятся в ~/notes.txt.',
+  'system/info.txt':'КиберОС 2.0\nПользователь analyst\nУчебная среда в браузере\nФайлы учебных задач доступны только для чтения. Твои записи хранятся в ~/notes.txt.',
   'logs/status.log':'14:00 gateway online\n14:03 chat online\n14:05 chat offline\n14:07 chat online'
 }};
 let toastTimer;
@@ -40,6 +44,7 @@ for(const room of [home,...rooms]){
   const done=state[room.id]?.done;
   const note=state[room.id]?.note;
   state[room.id]={started:!!state[room.id]?.started||!!done,done:Number.isInteger(done)&&done>=0&&done<=room.tasks.length?done:0,
+    draft:typeof state[room.id]?.draft==='string'?state[room.id].draft.slice(0,90):'',
     note:typeof note==='string'?note.slice(0,8000):''};
 }
 function save(){
@@ -68,6 +73,13 @@ document.onfullscreenchange=()=>{
   $('#full').innerHTML=icon(on?'minimize':'maximize');
   $('#full').ariaLabel=$('#full').title=on?'Выйти из полноэкранного режима':'На весь экран';
 };
+function setTheme(dark){
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  $('#theme').setAttribute('aria-pressed',String(dark));
+  $('#theme').title=$('#theme').ariaLabel=dark?'Включить светлую тему':'Включить тёмную тему';
+}
+setTheme(state.dark===true);
+$('#theme').onclick=()=>{state.dark=!state.dark;setTheme(state.dark);save()};
 $('#support').onclick=()=>openApp('help');
 
 function dockItem(id){return document.querySelector('[data-app="'+id+'"]')}
@@ -88,7 +100,7 @@ function arrange(id){
   const W=desktop.clientWidth,H=desktop.clientHeight;
   const space=14;
   const leftWidth=Math.min(470,Math.max(345,W*.345));
-  const split=!!active&&['rooms','files','terminal','notes'].includes(id);
+  const split=!!active&&['rooms','files','terminal','notes','events'].includes(id);
   let width=Math.min(W-32,id==='rooms'?875:id==='notes'?470:680);
   let height=Math.min(H-34,id==='rooms'?635:515);
   let left=(W-width)/2,top=(H-height)/2;
@@ -176,6 +188,11 @@ function display(id){
   const session=getSession(active||home);
   if(id==='terminal')mountTerminal(el,session);
   if(id==='files')filesView(el,session);
+  if(id==='events')eventsView(el,active||home,session,(file,line)=>{
+    session.file=file;
+    openApp('files');
+    filesView(content('files'),session,line);
+  },toast);
   if(id==='notes')notesView(el,session);
 }
 new ResizeObserver(()=>{
@@ -184,6 +201,7 @@ new ResizeObserver(()=>{
   tick();
 }).observe(desktop);
 function art(room){
+  if(room.symbol)return '<span class="art symbol">'+icon(room.symbol)+'</span>';
   const i=rooms.indexOf(room);
   return '<span class="art" style="--x:'+(i%3)*50+'%;--y:'+Math.floor(i/3)*100+'%"></span>';
 }
@@ -203,13 +221,36 @@ function library(el){
   el.innerHTML=`<div class="library"><aside>
     <div class="identity"><span class="rank">${icon('terminal')}</span><div><strong>${xp>=240?'Эксперт':xp>=90?'Аналитик':'Стажёр'}</strong><small>${xp} XP</small></div></div>
     ${filters.map(([id,g,t])=>`<button data-filter="${id}" class="${filter===id?'selected':''}">${icon(g)}${t}</button>`).join('')}
+    <button class="resume" hidden>${icon('play')} Продолжить</button>
     <button class="guide">${icon('circle-help')} Как работать</button>
-    </aside><section class="listing"><div class="summary"><h1>Лаборатория</h1><small>Пройдено ${count} из ${rooms.length}</small></div>
-    ${progress(count,rooms.length)}<div class="rooms"></div></section></div>`;
+    </aside><section class="listing"><div class="summary"><h1>Лаборатория</h1><small>Пройдено ${count} из ${rooms.length}<span class="mobile-xp">${xp} XP</span></small></div>
+    ${progress(count,rooms.length)}
+    <div class="room-tools"><label>${icon('search')}<input type="search" placeholder="Найти комнату или тему" aria-label="Поиск комнат"></label>
+    <select aria-label="Сложность"><option value="">Все уровни</option>${difficulty.map((item,i)=>'<option value="'+(i+1)+'">'+item+'</option>').join('')}</select></div>
+    <div class="rooms"></div></section></div>`;
   el.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;library(el)});
   el.querySelector('.guide').onclick=()=>openApp('help');
+  const recent=rooms.find(r=>r.id===state.lastRoom&&!solved(r));
+  if(recent){
+    const resume=el.querySelector('.resume');
+    resume.hidden=false;resume.title=recent.title;
+    resume.onclick=()=>start(recent);
+    const quick=document.createElement('button');
+    quick.className='mobile-resume';
+    quick.innerHTML='<strong>Продолжить · '+recent.title+'</strong>'+icon('arrow-right');
+    quick.onclick=resume.onclick;
+    el.querySelector('.room-tools').after(quick);
+  }
   const list=el.querySelector('.rooms');
-  for(const r of shown){
+  const search=el.querySelector('input'),select=el.querySelector('select');
+  search.value=query;select.value=levelFilter;
+  search.oninput=select.onchange=draw;
+  function draw(){
+    list.replaceChildren();
+    query=search.value;levelFilter=select.value;
+    const matches=shown.filter(r=>(!levelFilter||r.level===Number(levelFilter)) &&
+      (r.title+' '+r.topic).toLowerCase().includes(query.trim().toLowerCase()));
+    for(const r of matches){
     const row=document.createElement('button');
     row.className='room';
     const mark=solved(r)?'Пройдено':state[r.id].started?'Шаг '+(state[r.id].done+1)+' из 3':r.minutes+' мин';
@@ -217,10 +258,12 @@ function library(el){
     row.onclick=()=>briefing(r);
     list.append(row);
   }
-  if(!shown.length){
-    list.innerHTML='<p class="empty">'+(filter==='current'?'Открытых заданий пока нет.':'Здесь появятся пройденные комнаты.')+'</p><button class="secondary">Все комнаты</button>';
-    list.querySelector('button').onclick=()=>{filter='all';library(el)};
+  if(!matches.length){
+    list.innerHTML='<p class="empty">'+(query||levelFilter?'По этим условиям комнат нет.':filter==='current'?'Открытых заданий пока нет.':'Здесь появятся пройденные комнаты.')+'</p><button class="secondary">Все комнаты</button>';
+    list.querySelector('button').onclick=()=>{filter='all';query=levelFilter='';library(el)};
   }
+  }
+  draw();
 }
 function modal(markup,handler){
   dialog.innerHTML='<div class="splash">'+markup+'</div>';
@@ -269,9 +312,10 @@ function getSession(room){
 }
 function start(room){
   active=room;
+  state.lastRoom=room.id;
   state[room.id].started=true;save();
   changeWorkspace();
-  if(!narrow.matches&&!solved(room))openApp(room.id==='console'||room.id==='copy'?'terminal':'files');
+  if(!narrow.matches&&!solved(room))openApp(room.symbol?'events':['console','copy'].includes(room.id)?'terminal':'files');
 }
 function back(){
   active=null;filter='all';changeWorkspace();
@@ -283,7 +327,7 @@ function mission(el){
     <h2>${r.title}</h2><p class="brief">${r.intro}</p>
     ${progress(index,r.tasks.length)}
     <div class="task"></div>
-    <footer>${['files','terminal','notes'].map(key=>`<button data-tool="${key}">${icon(apps[key][1])}${apps[key][0]}</button>`).join('')}</footer>
+    <footer>${['files','terminal','events','notes'].map(key=>`<button data-tool="${key}">${icon(apps[key][1])}${apps[key][0]}</button>`).join('')}</footer>
     </section>`;
   el.querySelector('.back').onclick=back;
   el.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>openApp(b.dataset.tool));
@@ -308,6 +352,11 @@ function mission(el){
     <div role="status" class="message"></div>
     <details><summary>Подсказка</summary><p>${task.hint}</p></details>`;
   const form=box.querySelector('form');
+  const input=form.querySelector('input');
+  if(input){
+    input.value=record.draft||'';
+    input.oninput=()=>{record.draft=input.value;save()};
+  }
   form.onsubmit=e=>{
     e.preventDefault();
     if(active!==r||record.done!==index)return;
@@ -316,12 +365,12 @@ function mission(el){
     const correct=task.choices?value===task.answer:value===task.answer.toLowerCase();
     const feedback=box.querySelector('.message');
     if(!correct){
-      feedback.textContent='Пока не сходится. '+task.hint;
+      feedback.textContent='Неверно. Пока не сходится. '+task.hint;
       if(task.choices)btn.disabled=true;
       else form.querySelector('input').select();
       return;
     }
-    record.done++;save();
+    delete record.draft;record.done++;save();
     el.querySelector('.progress i').style.width=record.done/r.tasks.length*100+'%';
     form.remove();box.querySelector('details').remove();
     feedback.innerHTML=`<div class="success">${icon('check-check')} Верно · +${10*r.level} XP</div><p>${task.why}</p><button class="primary">${solved(r)?'К итогам':'Дальше'}${icon('arrow-right')}</button>`;
@@ -330,16 +379,25 @@ function mission(el){
   };
 }
 
-function filesView(el,session){
+function filesView(el,session,highlight){
   el.innerHTML='<div class="explorer"><div class="tree"></div><div class="viewer"><h3></h3><pre></pre></div></div>';
   const tree=el.querySelector('.tree');
   const data=session.data();
   let dir='';
-  function read(name){
+  function read(name,line){
     session.file=name;
     el.querySelector('.viewer h3').textContent=name;
     el.querySelector('pre').textContent=session.data()[name]||'Пока пусто. Открой блокнот, чтобы добавить запись.';
-    el.querySelector('.viewer').scrollTop=0;
+    const viewer=el.querySelector('.viewer');
+    viewer.scrollTop=0;
+    if(line){
+      const pre=viewer.querySelector('pre');
+      const lines=pre.textContent.split('\n');
+      const mark=document.createElement('mark');
+      mark.textContent=lines[line-1];
+      pre.replaceChildren(lines.slice(0,line-1).join('\n')+(line>1?'\n':''),mark,'\n'+lines.slice(line).join('\n'));
+      mark.scrollIntoView({block:'nearest'});
+    }
     for(const b of tree.querySelectorAll('button'))b.classList.toggle('active',b.dataset.name===name);
   }
   for(const name in data){
@@ -355,7 +413,7 @@ function filesView(el,session){
     b.onclick=()=>read(name);
     tree.append(b);
   }
-  read(session.file);
+  read(session.file,highlight);
 }
 function notesView(el,session){
   const record=state[(active||home).id];
@@ -380,6 +438,7 @@ function handbook(el){
   <p>Для свободной практики открой «Терминал» и введи cat readme.txt. Чтобы начать расследование, открой «Комнаты» на нижней панели. В каждой комнате три задания. Читай файлы в проводнике или через терминал. Вводи ответы в окно заданий.</p>
   <p>На телефоне переключайся между приложениями внизу. На компьютере перетаскивай окна за заголовок. Двойной щелчок по нему разворачивает окно.</p>
   <p>КиберОС моделирует рабочий стол в браузере. Команды работают с учебными файлами. Прогресс и заметки сохраняются в этом браузере. За три уровня сложности даётся 10, 20 или 30 XP за шаг. С 90 XP ты аналитик, с 240 XP эксперт.</p>
+  <h3>События и заметки</h3><p>Открой «События», чтобы увидеть записи из разных файлов по времени. Можно отфильтровать источник или найти слово. Отметь две строки для сравнения времени. Нажми на имя файла под событием, чтобы открыть его в исходном журнале. Кнопка «В блокнот» сохранит выбранные строки и интервал.</p>
   <h3>Команды терминала</h3><p>В примерах вместо file подставь название файла своей комнаты. Нажми Enter для запуска.</p>
   ${instructions.map(([line,desc])=>`<code>${line}</code>${desc}`).join('')}</div>`;
 }

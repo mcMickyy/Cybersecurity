@@ -32,7 +32,7 @@
 </div><div id="toast" class="toast hidden"></div>
 <script>
 const $=id=>document.getElementById(id);let mode='text',imageData=null,activeId=null,pollTimer=null;
-const savedEndpoint=localStorage.getItem('vf_endpoint')||'';$('endpoint').value=savedEndpoint;
+const savedEndpoint=localStorage.getItem('vf_endpoint')||'https://videoforge-api-er6p.onrender.com';$('endpoint').value=savedEndpoint;
 function apiBase(){return ($('endpoint').value||'').trim().replace(/\/$/,'')}
 function toast(t){$('toast').textContent=t;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3800)}
 function setStatus(t){$('status').innerHTML='<span>◌</span><span>'+t+'</span>'}

@@ -1,0 +1,8 @@
+{
+  "name": "videoforge-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private server-side proxy for AITUNNEL video generation API",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" }
+}
